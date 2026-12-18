@@ -1,23 +1,32 @@
 from openai import OpenAI
 
-# Подключаемся к локальному серверу Ollama
 client = OpenAI(
     base_url="http://localhost:11434/v1",
     api_key="ollama",
 )
 
+# Храним историю диалога, чтобы ИИ помнил контекст разговора
+chat_history = [
+    {
+        "role": "system",
+        "content": "Ты полезный AI-ассистент разработчика. Отвечай кратко и по делу на русском языке.",
+    }
+]
+
 def ask_ai(prompt: str) -> str:
+    chat_history.append({"role": "user", "content": prompt})
+
     response = client.chat.completions.create(
         model="qwen2.5:3b",
-        messages=[
-            {"role": "system", "content": "Ты полезный AI-ассистент разработчика. Отвечай кратко и по делу на русском языке."},
-            {"role": "user", "content": prompt},
-        ],
+        messages=chat_history,
     )
-    return response.choices[0].message.content
+
+    answer = response.choices[0].message.content
+    chat_history.append({"role": "assistant", "content": answer})
+    return answer
 
 def main():
-    print("Локальный AI-ассистент (Ollama) запущен! Напишите вопрос (или 'выход' для завершения).\n")
+    print("AI-ассистент с памятью диалога запущен! (Команды: 'сброс' — очистить память, 'выход' — завершить)\n")
     while True:
         user_input = input("Вы: ").strip()
         if not user_input:
@@ -25,6 +34,10 @@ def main():
         if user_input.lower() in ("выход", "exit", "quit"):
             print("До связи!")
             break
+        if user_input.lower() == "сброс":
+            del chat_history[1:]
+            print("\nПамять диалога очищена!\n")
+            continue
 
         try:
             answer = ask_ai(user_input)
@@ -34,4 +47,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
